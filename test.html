@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>手机测试</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding:16px;font:17px/1.5 sans-serif;color:#111;background:#f4f4f4}
+section{background:#fff;border-radius:12px;padding:16px;margin-bottom:16px}
+h1{font-size:20px;margin:0 0 12px}h2{font-size:18px;margin:0 0 8px}
+p{margin:8px 0}
+button,label.b{display:block;width:100%;padding:16px;border:0;border-radius:10px;background:#111;color:#fff;font:bold 18px sans-serif;text-align:center}
+button.on{background:#d00}
+input[type=file]{position:absolute;width:1px;height:1px;opacity:0}
+video,img{width:100%;border-radius:10px;background:#000;margin-top:10px}
+.r{font-weight:bold;word-break:break-all}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<h1>手机测试（不会上传，也不会保存）</h1>
+
+<section>
+<h2>测试 1：网页里录影</h2>
+<p>按一次开始，再按一次停。</p>
+<button id="rec">开始录影</button>
+<video id="live" playsinline muted hidden></video>
+<video id="play" playsinline controls hidden></video>
+<p class="r" id="r1"></p>
+</section>
+
+<section>
+<h2>测试 2：打开手机相机录影</h2>
+<p>看打开后，是不是按一次就能录。</p>
+<label class="b">打开相机<input type="file" id="cam" accept="video/*" capture="environment"></label>
+<p class="r" id="r2"></p>
+</section>
+
+<section>
+<h2>测试 3：拍照读 Order ID</h2>
+<p>对准 Order ID 拍近一点，号码要清楚。</p>
+<label class="b">拍 Order ID<input type="file" id="shot" accept="image/*" capture="environment"></label>
+<p class="r" id="r3"></p>
+</section>
+
+<script src="ocr/tesseract.min.js"></script>
+<script src="orderid.js"></script>
+<script>
+var $ = function (id) { return document.getElementById(id); };
+var mb = function (b) { return (b / 1048576).toFixed(1) + ' MB'; };
+
+// ---- 测试 1 ----
+var recorder = null, timer = null;
+$('rec').onclick = async function () {
+  if (recorder) { recorder.stop(); return; }
+  if (!navigator.mediaDevices || !window.MediaRecorder) { $('r1').textContent = '❌ 这里不支持网页录影'; return; }
+  this.disabled = true;
+  try {
+    var stream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: true });
+    var type = ['video/mp4', 'video/webm;codecs=vp8,opus', 'video/webm'].find(function (t) { return MediaRecorder.isTypeSupported(t); });
+    var parts = [], start = Date.now();
+    recorder = new MediaRecorder(stream, Object.assign({ videoBitsPerSecond: 2500000 }, type ? { mimeType: type } : {}));
+    recorder.ondataavailable = function (e) { if (e.data.size) parts.push(e.data); };
+    recorder.onstop = function () {
+      clearInterval(timer);
+      stream.getTracks().forEach(function (t) { t.stop(); });
+      var blob = new Blob(parts, { type: recorder.mimeType });
+      recorder = null;
+      $('live').hidden = true; $('live').srcObject = null;
+      $('play').hidden = false; $('play').src = URL.createObjectURL(blob);
+      $('rec').textContent = '再录一次'; $('rec').className = '';
+      $('r1').textContent = '✅ 录好了：' + Math.round((Date.now() - start) / 1000) + ' 秒，' + mb(blob.size) + '，' + blob.type;
+    };
+    $('play').hidden = true;
+    $('live').hidden = false; $('live').srcObject = stream; $('live').play();
+    recorder.start(1000);
+    $('rec').textContent = '停止'; $('rec').className = 'on';
+    timer = setInterval(function () { $('r1').textContent = '● 录影中 ' + Math.round((Date.now() - start) / 1000) + ' 秒'; }, 500);
+  } catch (e) {
+    recorder = null;
+    $('r1').textContent = '❌ 打不开相机：' + e.name;
+  }
+  this.disabled = false;
+};
+
+// ---- 测试 2 ----
+$('cam').onchange = function () {
+  var f = this.files[0];
+  if (f) $('r2').textContent = '✅ 收到：' + mb(f.size) + '，' + (f.type || f.name);
+  this.value = '';
+};
+
+// ---- 测试 3 ----
+$('shot').onchange = async function () {
+  var f = this.files[0];
+  this.value = '';
+  if (!f) return;
+  $('r3').textContent = '正在读…第一次要等久一点';
+  var t = Date.now();
+  try {
+    var ids = await readOrderIds(f);
+    $('r3').textContent = (ids.length ? '✅ 读到：' + ids.join('　') : '❌ 没有读到，请拍近一点再试') +
+      '（' + Math.round((Date.now() - t) / 1000) + ' 秒）';
+  } catch (e) {
+    $('r3').textContent = '❌ 读不了：' + (e && e.message || e);
+  }
+};
+</script>
+</body>
+</html>
