@@ -8,20 +8,12 @@
 <style>body{font-family:sans-serif;text-align:center;padding:30vh 24px 0;font-size:18px}a{display:inline-block;margin-top:20px;padding:14px 28px;background:#000;color:#fff;border-radius:8px;text-decoration:none}</style>
 </head>
 <body>
-<p>正在打开退货申诉表单…</p>
-<a id="go" href="https://bjpa4j7mt5kg.jp.larksuite.com/share/base/form/shrjp2qFMSKg9wQsy5WSLN86yee">没有自动打开？按这里</a>
+<p>正在打开退货申诉…</p>
+<a id="go" href="https://return-appeal.zzzlol20000.workers.dev/">没有自动打开？按这里</a>
 <script>
-// 表单会按链接记住没提交的内容，所以每次打开都换一个新链接，表单就是空白的。
-(function () {
-  var a = document.getElementById('go');
-  var base = a.href;
-  function fresh() {
-    return base + '?prefill_x=' + Date.now() + Math.random().toString(36).slice(2, 8);
-  }
-  a.addEventListener('click', function () { a.href = fresh(); });
-  // 用 replace，按“返回”时不会卡在这一页。
-  location.replace(fresh());
-})();
+// 二维码固定指向这一页，要换去向就改上面的链接。
+// 用 replace，按“返回”时不会卡在这一页。
+location.replace(document.getElementById('go').href);
 </script>
 </body>
 </html>
